@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Panel Pro V7</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root { --primary: #6366f1; --bg: #f1f5f9; }
+        body { background: var(--bg); font-family: 'Segoe UI', sans-serif; margin: 0; padding: 20px; padding-bottom: 80px; }
+        
+        /* Status Bar */
+        .status-bar { background: #fff; color: #333; padding: 10px; text-align: center; font-weight: bold; border-radius: 8px; margin-bottom: 15px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center; }
+        .dot { height: 10px; width: 10px; background-color: #bbb; border-radius: 50%; display: inline-block; margin-right: 5px; }
+        .dot.active { background-color: #10b981; box-shadow: 0 0 5px #10b981; }
+        .dot.error { background-color: #ef4444; }
+
+        /* Header */
+        .header { background: linear-gradient(90deg, #6366f1, #8b5cf6); padding: 20px; color: white; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+
+        /* Grid */
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; max-width: 600px; margin: 0 auto; }
+        .card { background: white; padding: 20px; border-radius: 15px; text-align: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100px; }
+        .card:active { transform: scale(0.95); }
+        .icon-box { font-size: 28px; margin-bottom: 10px; display: block; }
+        
+        /* Pages */
+        .page { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f1f5f9; z-index: 100; overflow-y: auto; }
+        .page.active { display: block; animation: slideUp 0.3s; }
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .page-head { background: white; padding: 15px; display: flex; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 10; }
+        .content { padding: 20px; max-width: 600px; margin: 0 auto; }
+
+        /* Inputs & Items */
+        .inp { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 10px; display: block; outline: none; }
+        .btn { width: 100%; padding: 12px; background: var(--primary); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; }
+        .item { background: white; padding: 15px; border-radius: 8px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.03); }
+        .btn-sm { padding: 5px 10px; border: none; border-radius: 4px; cursor: pointer; color: white; margin-left: 5px; font-size: 12px; }
+        .sec-title { font-size: 14px; color: #666; margin: 20px 0 5px 0; font-weight: bold; text-transform: uppercase; border-bottom: 2px solid #e2e8f0; padding-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+    <!-- Status Bar (Non-blocking) -->
+    <div class="status-bar">
+        <span><span id="status-dot" class="dot"></span> <span id="status-text">Loading System...</span></span>
+        <small style="color:#666">V7.0</small>
+    </div>
+
+    <div class="header">
+        <h3>Admin Pro</h3>
+        <button onclick="window.location.reload()" style="background:white; color:#333; border:none; padding:5px 15px; border-radius:20px; font-weight:bold;">Refresh</button>
+    </div>
+
+    <div class="grid">
+        <div class="card" onclick="openPage('users-page')"><i class="fas fa-users icon-box" style="color:#3b82f6"></i> Users</div>
+        <div class="card" onclick="openPage('pay-page')"><i class="fas fa-wallet icon-box" style="color:#10b981"></i> Withdraw</div>
+        <div class="card" onclick="openPage('dep-page')"><i class="fas fa-money-bill-wave icon-box" style="color:#14b8a6"></i> Deposit</div>
+        <div class="card" onclick="openPage('pkg-page')"><i class="fas fa-box-open icon-box" style="color:#8b5cf6"></i> Packages</div>
+        <div class="card" onclick="openPage('task-page')"><i class="fas fa-clipboard-list icon-box" style="color:#f59e0b"></i> Tasks</div>
+        <div class="card" onclick="openPage('gift-page')"><i class="fas fa-gift icon-box" style="color:#ef4444"></i> Gift Code</div>
+        <div class="card" onclick="openPage('set-page')"><i class="fas fa-cogs icon-box" style="color:#64748b"></i> Settings</div>
+    </div>
+
+    <!-- ALL PAGES (Hidden by default) -->
+    <div id="users-page" class="page"><div class="page-head"><button onclick="closePage()" class="btn" style="width:auto;">Back</button><h3 style="margin-left:15px">Users</h3></div><div class="content" id="user-list">Waiting for Data...</div></div>
+    <div id="pay-page" class="page"><div class="page-head"><button onclick="closePage()" class="btn" style="width:auto;">Back</button><h3 style="margin-left:15px">Withdrawals</h3></div><div class="content" id="pay-list">Waiting for Data...</div></div>
+    <div id="dep-page" class="page"><div class="page-head"><button onclick="closePage()" class="btn" style="width:auto;">Back</button><h3 style="margin-left:15px">Deposits</h3></div><div class="content" id="dep-list">Waiting for Data...</div></div>
+    
+    <div id="pkg-page" class="page">
+        <div class="page-head"><button onclick="closePage()" class="btn" style="width:auto;">Back</button><h3 style="margin-left:15px">Packages</h3></div>
+        <div class="content">
+            <div style="background:white; padding:15px; border-radius:8px; margin-bottom:15px;">
+                <input id="pkg-n" class="inp" placeholder="Name"> <input id="pkg-p" type="number" class="inp" placeholder="Price"> <input id="pkg-i" type="number" class="inp" placeholder="Daily Income">
+                <button class="btn" id="btn-add-pkg">Add Package</button>
+            </div>
+            <div id="pkg-list">Loading...</div>
+        </div>
+    </div>
+
+    <div id="task-page" class="page">
+        <div class="page-head"><button onclick="closePage()" class="btn" style="width:auto;">Back</button><h3 style="margin-left:15px">Tasks</h3></div>
+        <div class="content">
+            <input id="task-t" class="inp" placeholder="Title"> <input id="task-r" type="number" class="inp" placeholder="Reward"> <input id="task-l" class="inp" placeholder="Link">
+            <button class="btn" id="btn-add-task">Create Task</button>
+            <div id="task-list" style="margin-top:15px"></div>
+        </div>
+    </div>
+
+    <div id="gift-page" class="page">
+        <div class="page-head"><button onclick="closePage()" class="btn" style="width:auto;">Back</button><h3 style="margin-left:15px">Gift Codes</h3></div>
+        <div class="content">
+            <input id="gift-c" class="inp" placeholder="Code"> <input id="gift-a" type="number" class="inp" placeholder="Amount"> <input id="gift-l" type="number" class="inp" placeholder="Limit">
+            <button class="btn" id="btn-add-gift">Create Code</button>
+            <div id="gift-list" style="margin-top:15px"></div>
+        </div>
+    </div>
+
+    <div id="set-page" class="page">
+        <div class="page-head"><button onclick="closePage()" class="btn" style="width:auto;">Back</button><h3 style="margin-left:15px">Settings</h3></div>
+        <div class="content">
+            <div class="sec-title">Withdraw Rules</div>
+            <label>VIP Only</label><select id="s-vip-only" class="inp"><option value="true">Yes</option><option value="false">No</option></select>
+            <label>Min/Max</label><div style="display:flex; gap:5px"><input id="s-min-w" type="number" class="inp" placeholder="Min"><input id="s-max-w" type="number" class="inp" placeholder="Max"></div>
+            
+            <div class="sec-title">Payment</div>
+            <label>Bkash</label><input id="s-bkash" class="inp">
+            <label>Nagad</label><input id="s-nagad" class="inp">
+            
+            <div class="sec-title">General</div>
+            <label>Site ON/OFF</label><select id="s-site" class="inp"><option value="true">ON</option><option value="false">OFF</option></select>
+            <label>Spin/Bonus</label><div style="display:flex; gap:5px"><input id="s-spin" type="number" class="inp" placeholder="Spin"><input id="s-bonus" type="number" class="inp" placeholder="Ref"></div>
+            <label>Telegram</label><input id="s-tele" class="inp">
+            <label>Mode</label><select id="s-act" class="inp"><option value="true">Paid</option><option value="false">Free</option></select>
+
+            <button class="btn" id="btn-save-set" style="margin-top:15px; background:#10b981">Save All</button>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT (MODULE TYPE - Solves Loading Issues) -->
+    <script type="module">
+        // Import Firebase (Modular SDK) - This is much faster and reliable
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, doc, getDoc, getDocs, addDoc, updateDoc, setDoc, deleteDoc, onSnapshot, query, where, orderBy, limit, increment, writeBatch } 
+        from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyCsW1PnScCQXe_YTHfSDsheKkiNcUMWGZQ",
+            authDomain: "dayfighter-e7d8e.firebaseapp.com",
+            databaseURL: "https://dayfighter-e7d8e-default-rtdb.firebaseio.com",
+            projectId: "dayfighter-e7d8e",
+            storageBucket: "dayfighter-e7d8e.firebasestorage.app",
+            messagingSenderId: "440554211614",
+            appId: "1:440554211614:web:93eaff414ac41d7cb4210f",
+            measurementId: "G-717GGXH52G"
+        };
+
+        // Initialize
+        let db;
+        try {
+            const app = initializeApp(firebaseConfig);
+            db = getFirestore(app);
+            document.getElementById('status-dot').classList.add('active');
+            document.getElementById('status-text').innerText = "Online";
+        } catch (error) {
+            document.getElementById('status-dot').classList.add('error');
+            document.getElementById('status-text').innerText = "Config Error";
+            console.error(error);
+        }
+
+        // Navigation Functions
+        window.openPage = (id) => document.getElementById(id).classList.add('active');
+        window.closePage = () => document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+
+        // --- DATA LISTENERS ---
+
+        if(db) {
+            // 1. Users
+            const qUser = query(collection(db, "users"), orderBy("balance", "desc"), limit(20));
+            onSnapshot(qUser, (snap) => {
+                let h = "";
+                snap.forEach((d) => {
+                    const u = d.data();
+                    h += `<div class="item"><div><b>${u.email}</b><br><small>${u.planName||'Free'}</small></div><b style="color:#6366f1">৳${(u.balance||0).toFixed(1)}</b></div>`;
+                });
+                document.getElementById("user-list").innerHTML = h || "<p style='text-align:center'>No Users</p>";
+            });
+
+            // 2. Withdrawals
+            const qPay = query(collection(db, "withdrawals"), where("status", "==", "pending"));
+            onSnapshot(qPay, (snap) => {
+                let h = "";
+                snap.forEach((d) => {
+                    const v = d.data();
+                    h += `<div class="item"><div><b>${v.number}</b><br><small>৳${v.amount}</small></div><div>
+                    <button class="btn-sm" style="background:#10b981" id="ok-w-${d.id}">✔</button>
+                    <button class="btn-sm" style="background:#ef4444" id="no-w-${d.id}">✖</button>
+                    </div></div>`;
+                });
+                document.getElementById("pay-list").innerHTML = h || "<p style='text-align:center'>No Requests</p>";
+                
+                // Add Event Listeners dynamically for buttons
+                snap.forEach(d => {
+                    if(document.getElementById(`ok-w-${d.id}`)) document.getElementById(`ok-w-${d.id}`).onclick = () => updateDoc(doc(db, "withdrawals", d.id), {status: 'approved'});
+                    if(document.getElementById(`no-w-${d.id}`)) document.getElementById(`no-w-${d.id}`).onclick = () => updateDoc(doc(db, "withdrawals", d.id), {status: 'rejected'});
+                });
+            });
+
+            // 3. Deposits
+            const qDep = query(collection(db, "deposits"), where("status", "==", "pending"));
+            onSnapshot(qDep, (snap) => {
+                let h = "";
+                snap.forEach((d) => {
+                    const v = d.data();
+                    h += `<div class="item"><div><b>৳${v.amount}</b><br><small>${v.method}</small></div><div>
+                    <button class="btn-sm" style="background:#10b981" id="ok-d-${d.id}">Add</button>
+                    <button class="btn-sm" style="background:#ef4444" id="no-d-${d.id}">✖</button>
+                    </div></div>`;
+                });
+                document.getElementById("dep-list").innerHTML = h || "<p style='text-align:center'>No Deposits</p>";
+
+                snap.forEach(d => {
+                    const v = d.data();
+                    if(document.getElementById(`ok-d-${d.id}`)) {
+                        document.getElementById(`ok-d-${d.id}`).onclick = async () => {
+                            if(confirm("Add Balance?")) {
+                                const batch = writeBatch(db);
+                                batch.update(doc(db, "deposits", d.id), {status: 'approved'});
+                                batch.update(doc(db, "users", v.uid), {balance: increment(v.amount)});
+                                await batch.commit();
+                                alert("Added!");
+                            }
+                        };
+                    }
+                    if(document.getElementById(`no-d-${d.id}`)) document.getElementById(`no-d-${d.id}`).onclick = () => updateDoc(doc(db, "deposits", d.id), {status: 'rejected'});
+                });
+            });
+
+            // 4. Packages, Tasks, Gifts (Simple Load)
+            onSnapshot(collection(db, "packages"), (s) => {
+                let h=''; s.forEach(d=>{ h+=`<div class="item"><b>${d.data().name}</b><button class="btn-sm" style="background:red" id="del-p-${d.id}">Del</button></div>` });
+                document.getElementById('pkg-list').innerHTML=h;
+                s.forEach(d => { if(document.getElementById(`del-p-${d.id}`)) document.getElementById(`del-p-${d.id}`).onclick = () => deleteDoc(doc(db, "packages", d.id)); });
+            });
+            
+            onSnapshot(collection(db, "tasks"), (s) => {
+                let h=''; s.forEach(d=>{ h+=`<div class="item">${d.data().title}<button class="btn-sm" style="background:red" id="del-t-${d.id}">Del</button></div>` });
+                document.getElementById('task-list').innerHTML=h;
+                s.forEach(d => { if(document.getElementById(`del-t-${d.id}`)) document.getElementById(`del-t-${d.id}`).onclick = () => deleteDoc(doc(db, "tasks", d.id)); });
+            });
+
+            onSnapshot(collection(db, "gift_codes"), (s) => {
+                let h=''; s.forEach(d=>{ h+=`<div class="item">${d.id}<button class="btn-sm" style="background:red" id="del-g-${d.id}">Del</button></div>` });
+                document.getElementById('gift-list').innerHTML=h;
+                s.forEach(d => { if(document.getElementById(`del-g-${d.id}`)) document.getElementById(`del-g-${d.id}`).onclick = () => deleteDoc(doc(db, "gift_codes", d.id)); });
+            });
+
+            // 5. Settings Load
+            onSnapshot(doc(db, "settings", "config"), (snap) => {
+                if(snap.exists()){
+                    const s = snap.data();
+                    document.getElementById('s-vip-only').value = s.withdraw_vip_only ? "true" : "false";
+                    document.getElementById('s-min-w').value = s.min_withdraw || 50;
+                    document.getElementById('s-max-w').value = s.max_withdraw || 5000;
+                    document.getElementById('s-bkash').value = s.bkash_number || "";
+                    document.getElementById('s-nagad').value = s.nagad_number || "";
+                    document.getElementById('s-site').value = s.site_active === false ? "false" : "true";
+                    document.getElementById('s-spin').value = s.spin_limit || 10;
+                    document.getElementById('s-bonus').value = s.ref_bonus || 0;
+                    document.getElementById('s-tele').value = s.telegram || "";
+                    document.getElementById('s-act').value = s.activation_required ? "true" : "false";
+                }
+            });
+        }
+
+        // --- BUTTON ACTIONS ---
+
+        document.getElementById('btn-add-pkg').onclick = () => {
+            const n=document.getElementById('pkg-n').value, p=parseFloat(document.getElementById('pkg-p').value), i=parseFloat(document.getElementById('pkg-i').value);
+            if(n&&p) addDoc(collection(db, "packages"), {name:n, price:p, daily_income:i}).then(()=>alert("Done"));
+        };
+
+        document.getElementById('btn-add-task').onclick = () => {
+            const t=document.getElementById('task-t').value, r=document.getElementById('task-r').value, l=document.getElementById('task-l').value;
+            if(t&&r) addDoc(collection(db, "tasks"), {title:t, reward:r, link:l}).then(()=>alert("Done"));
+        };
+
+        document.getElementById('btn-add-gift').onclick = () => {
+            const c=document.getElementById('gift-c').value, a=parseInt(document.getElementById('gift-a').value), l=parseInt(document.getElementById('gift-l').value);
+            if(c&&a) setDoc(doc(db, "gift_codes", c), {amount:a, limit:l, used:0}).then(()=>alert("Done"));
+        };
+
+        document.getElementById('btn-save-set').onclick = () => {
+            setDoc(doc(db, "settings", "config"), {
+                withdraw_vip_only: document.getElementById('s-vip-only').value === "true",
+                min_withdraw: parseInt(document.getElementById('s-min-w').value),
+                max_withdraw: parseInt(document.getElementById('s-max-w').value),
+                bkash_number: document.getElementById('s-bkash').value,
+                nagad_number: document.getElementById('s-nagad').value,
+                site_active: document.getElementById('s-site').value === "true",
+                spin_limit: parseInt(document.getElementById('s-spin').value),
+                ref_bonus: parseInt(document.getElementById('s-bonus').value),
+                telegram: document.getElementById('s-tele').value,
+                activation_required: document.getElementById('s-act').value === "true"
+            }, {merge:true}).then(()=>alert("Saved!"));
+        };
+
+    </script>
+</body>
+</html>
